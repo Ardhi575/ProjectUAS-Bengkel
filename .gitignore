@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+config/config.ini
+*.log
+
+# File hasil ekspor laporan lokal
+exports/
