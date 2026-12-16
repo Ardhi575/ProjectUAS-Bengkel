@@ -12,7 +12,7 @@ from services import (AuthService, MasterDataService, TransactionService,
 from .dialogs import FormDialog, ChoiceDialog
 from utils.exporter import export_excel, export_pdf, export_laporan_transaksi_pdf
 
-ctk.set_appearance_mode("system")
+ctk.set_appearance_mode("dark")
 ctk.set_default_color_theme("blue")
 
 
@@ -27,9 +27,33 @@ class BengkelApp(ctk.CTk):
         self.payments = PaymentService(db)
         self.reports = ReportService(db)
         self.user = None
-        self.title("Sistem Informasi Manajemen Bengkel")
+        self.title("BenerIn | Sistem Informasi Manajemen Bengkel")
         self.geometry("1240x780")
         self.minsize(1050, 650)
+        style = ttk.Style(self)
+        style.theme_use("clam")
+        style.configure(
+            "Treeview",
+            background="#222A33",
+            fieldbackground="#222A33",
+            foreground="#E8EEF4",
+            rowheight=34,
+            borderwidth=0,
+            font=("Segoe UI", 10)
+        )
+        style.configure(
+            "Treeview.Heading",
+            background="#303B47",
+            foreground="#E8EEF4",
+            relief="flat",
+            font=("Segoe UI", 10, "bold"),
+            padding=(8, 9)
+        )
+        style.map(
+            "Treeview",
+            background=[("selected", "#168C85")],
+            foreground=[("selected", "#FFFFFF")]
+        )
         self._login_view()
 
     # ---------- Login dan akun awal ----------
@@ -41,7 +65,7 @@ class BengkelApp(ctk.CTk):
         self._clear()
         wrap = ctk.CTkFrame(self, corner_radius=18)
         wrap.place(relx=0.5, rely=0.5, anchor="center", relwidth=0.42, relheight=0.62)
-        ctk.CTkLabel(wrap, text="BENGKEL", font=ctk.CTkFont(size=30, weight="bold")).pack(pady=(36, 4))
+        ctk.CTkLabel(wrap, text="BenerIn", font=ctk.CTkFont(size=30, weight="bold")).pack(pady=(36, 4))
         ctk.CTkLabel(wrap, text="Sistem Informasi Manajemen Bengkel", text_color="gray").pack(pady=(0, 25))
 
         if self.auth.perlu_setup_admin():
@@ -88,8 +112,6 @@ class BengkelApp(ctk.CTk):
             ctk.CTkButton(wrap, text="Masuk", height=42, command=do_login).pack(fill="x", padx=42, pady=18)
             password.bind("<Return>", do_login)
 
-        ctk.CTkLabel(wrap, text="Tahap 5 • Implementasi aplikasi", text_color="gray").pack(side="bottom", pady=18)
-
     # ---------- Kerangka dan navigasi ----------
     def _main_view(self):
         self._clear()
@@ -100,7 +122,7 @@ class BengkelApp(ctk.CTk):
         self.sidebar.grid(row=0, column=0, sticky="nsw")
         self.sidebar.grid_propagate(False)
 
-        ctk.CTkLabel(self.sidebar, text="BENGKEL", font=ctk.CTkFont(size=25, weight="bold")).pack(pady=(25, 3))
+        ctk.CTkLabel(self.sidebar, text="BenerIn", font=ctk.CTkFont(size=25, weight="bold")).pack(pady=(25, 3))
         ctk.CTkLabel(self.sidebar, text=self.user.nama, font=ctk.CTkFont(size=13, weight="bold")).pack(pady=(0, 2))
         ctk.CTkLabel(
             self.sidebar,
@@ -204,9 +226,14 @@ class BengkelApp(ctk.CTk):
         frame.grid_rowconfigure(0, weight=1)
         frame.grid_columnconfigure(0, weight=1)
 
-        for row in rows:
-            values = [row.get(c, "") if isinstance(row, dict) else row[i] for i, c in enumerate(columns)]
-            tree.insert("", "end", values=values)
+        tree.tag_configure("genap", background="#222A33")
+        tree.tag_configure("ganjil", background="#28323D")
+
+        for index, row in enumerate(rows):
+            values = [row.get(c, "") if isinstance(row, dict) else row[i]
+                      for i, c in enumerate(columns)]
+            warna = "genap" if index % 2 == 0 else "ganjil"
+            tree.insert("", "end", values=values, tags=(warna,))
 
         return tree
 
