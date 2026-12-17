@@ -1,5 +1,5 @@
 
-"""Antarmuka utama CustomTkinter untuk Sistem Informasi Manajemen Bengkel."""
+"""Antarmuka BenerIn. Komentar singkat menjelaskan tugas setiap bagian."""
 from datetime import date, datetime
 from pathlib import Path
 from decimal import Decimal
@@ -12,12 +12,23 @@ from services import (AuthService, MasterDataService, TransactionService,
 from .dialogs import FormDialog, ChoiceDialog
 from utils.exporter import export_excel, export_pdf, export_laporan_transaksi_pdf
 
-ctk.set_appearance_mode("dark")
+ctk.set_appearance_mode("light")
 ctk.set_default_color_theme("blue")
+
+# Palet terang bergaya dashboard web untuk seluruh komponen aplikasi.
+APP_BG = "#F3F6FA"
+SIDEBAR_BG = "#142B4A"
+ACCENT = "#2563EB"
+TABLE_BG = "#FFFFFF"
+TABLE_ALT = "#F7F9FC"
+TABLE_HEADER = "#EAF0F6"
+TABLE_TEXT = "#263445"
 
 
 class BengkelApp(ctk.CTk):
+    """Jendela utama yang menghubungkan layar, service, dan database."""
     def __init__(self, db):
+        """Menyiapkan koneksi, layanan aplikasi, ukuran jendela, dan gaya tabel."""
         super().__init__()
         self.db = db
         self.auth = AuthService(db)
@@ -27,46 +38,43 @@ class BengkelApp(ctk.CTk):
         self.payments = PaymentService(db)
         self.reports = ReportService(db)
         self.user = None
-        self.title("BenerIn | Sistem Informasi Manajemen Bengkel")
+        self.title("BenerIn | Sistem Manajemen Bengkel")
         self.geometry("1240x780")
         self.minsize(1050, 650)
+        self.configure(fg_color=APP_BG)
         style = ttk.Style(self)
         style.theme_use("clam")
         style.configure(
-            "Treeview",
-            background="#222A33",
-            fieldbackground="#222A33",
-            foreground="#E8EEF4",
-            rowheight=34,
-            borderwidth=0,
+            "Treeview", background=TABLE_BG, fieldbackground=TABLE_BG,
+            foreground=TABLE_TEXT, rowheight=36, borderwidth=0,
             font=("Segoe UI", 10)
         )
         style.configure(
-            "Treeview.Heading",
-            background="#303B47",
-            foreground="#E8EEF4",
-            relief="flat",
-            font=("Segoe UI", 10, "bold"),
-            padding=(8, 9)
+            "Treeview.Heading", background=TABLE_HEADER, foreground=TABLE_TEXT,
+            relief="flat", borderwidth=0, font=("Segoe UI", 10, "bold"), padding=(10, 10)
         )
         style.map(
-            "Treeview",
-            background=[("selected", "#168C85")],
-            foreground=[("selected", "#FFFFFF")]
+            "Treeview", background=[("selected", "#DCEBFF")],
+            foreground=[("selected", "#174EA6")]
         )
+        style.map("Treeview.Heading", background=[("active", "#DCE5EF")])
+        style.configure("Vertical.TScrollbar", background="#DCE5EF", troughcolor=TABLE_BG, borderwidth=0, arrowsize=13)
+        style.configure("Horizontal.TScrollbar", background="#DCE5EF", troughcolor=TABLE_BG, borderwidth=0, arrowsize=13)
         self._login_view()
 
     # ---------- Login dan akun awal ----------
     def _clear(self):
+        """Menghapus tampilan yang sedang aktif sebelum layar baru dibuat."""
         for child in self.winfo_children():
             child.destroy()
 
     def _login_view(self):
+        """Menampilkan formulir login atau formulir pembuatan Admin pertama."""
         self._clear()
-        wrap = ctk.CTkFrame(self, corner_radius=18)
+        wrap = ctk.CTkFrame(self, corner_radius=20, fg_color="#FFFFFF", border_width=1, border_color="#E2E8F0")
         wrap.place(relx=0.5, rely=0.5, anchor="center", relwidth=0.42, relheight=0.62)
-        ctk.CTkLabel(wrap, text="BenerIn", font=ctk.CTkFont(size=30, weight="bold")).pack(pady=(36, 4))
-        ctk.CTkLabel(wrap, text="Sistem Informasi Manajemen Bengkel", text_color="gray").pack(pady=(0, 25))
+        ctk.CTkLabel(wrap, text="BenerIn", font=ctk.CTkFont(size=34, weight="bold"), text_color="#142B4A").pack(pady=(36, 4))
+        ctk.CTkLabel(wrap, text="Sistem Manajemen Bengkel", text_color="#68778A").pack(pady=(0, 25))
 
         if self.auth.perlu_setup_admin():
             ctk.CTkLabel(wrap, text="Buat akun Admin pertama", font=ctk.CTkFont(size=18, weight="bold")).pack(pady=8)
@@ -114,39 +122,57 @@ class BengkelApp(ctk.CTk):
 
     # ---------- Kerangka dan navigasi ----------
     def _main_view(self):
+        """Membangun kerangka dashboard: sidebar, header, navigasi, dan area konten."""
         self._clear()
         self.grid_columnconfigure(1, weight=1)
-        self.grid_rowconfigure(0, weight=1)
+        self.grid_rowconfigure(0, weight=0)
+        self.grid_rowconfigure(1, weight=1)
 
-        self.sidebar = ctk.CTkFrame(self, width=225, corner_radius=0)
-        self.sidebar.grid(row=0, column=0, sticky="nsw")
+        self.sidebar = ctk.CTkFrame(self, width=248, corner_radius=0, fg_color=SIDEBAR_BG)
+        self.sidebar.grid(row=0, column=0, rowspan=2, sticky="nsew")
         self.sidebar.grid_propagate(False)
 
-        ctk.CTkLabel(self.sidebar, text="BenerIn", font=ctk.CTkFont(size=25, weight="bold")).pack(pady=(25, 3))
-        ctk.CTkLabel(self.sidebar, text=self.user.nama, font=ctk.CTkFont(size=13, weight="bold")).pack(pady=(0, 2))
+        ctk.CTkLabel(self.sidebar, text="BenerIn", font=ctk.CTkFont(size=28, weight="bold"), text_color="#FFFFFF").pack(anchor="w", padx=24, pady=(18, 1))
+        ctk.CTkLabel(self.sidebar, text="BENGKEL DIGITAL", font=ctk.CTkFont(size=10, weight="bold"), text_color="#9CB3D0").pack(anchor="w", padx=26, pady=(0, 14))
+        profile = ctk.CTkFrame(self.sidebar, fg_color="#1D3B60", corner_radius=12)
+        profile.pack(fill="x", padx=14, pady=(0, 12))
+        ctk.CTkLabel(profile, text=self.user.nama, font=ctk.CTkFont(size=13, weight="bold"), text_color="#FFFFFF", anchor="w").pack(fill="x", padx=13, pady=(7, 1))
         ctk.CTkLabel(
-            self.sidebar,
+            profile,
             text=self.user.__class__.__name__.replace("User", ""),
-            text_color="gray"
-        ).pack(pady=(0, 18))
+            text_color="#B8C8DB", anchor="w"
+        ).pack(fill="x", padx=13, pady=(0, 7))
 
-        self.content = ctk.CTkFrame(self, corner_radius=0, fg_color="transparent")
-        self.content.grid(row=0, column=1, sticky="nsew", padx=18, pady=18)
+        self.topbar = ctk.CTkFrame(self, height=72, corner_radius=0, fg_color="#FFFFFF", border_width=1, border_color="#E7ECF2")
+        self.topbar.grid(row=0, column=1, sticky="ew")
+        self.topbar.grid_propagate(False)
+        ctk.CTkLabel(self.topbar, text="Sistem Manajemen Bengkel", font=ctk.CTkFont(size=14, weight="bold"), text_color="#334155").pack(side="left", padx=25)
+        ctk.CTkLabel(self.topbar, text=f"{self.user.nama}  ·  {self.user.__class__.__name__.replace('User', '')}", text_color="#64748B").pack(side="right", padx=25)
+
+        self.content = ctk.CTkFrame(self, corner_radius=0, fg_color=APP_BG)
+        self.content.grid(row=1, column=1, sticky="nsew", padx=26, pady=(22, 24))
+
+        ctk.CTkLabel(self.sidebar, text="MENU", font=ctk.CTkFont(size=10, weight="bold"), text_color="#8FA6C0").pack(anchor="w", padx=24, pady=(0, 4))
+        nav_area = ctk.CTkScrollableFrame(
+            self.sidebar, fg_color="transparent", corner_radius=0,
+            scrollbar_button_color="#355172", scrollbar_button_hover_color="#496B91"
+        )
+        nav_area.pack(fill="both", expand=True, padx=8, pady=(0, 8))
 
         self.nav_buttons = {}
         for page in self.user.get_menu():
             b = ctk.CTkButton(
-                self.sidebar,
+                nav_area,
                 text=page,
                 anchor="w",
                 height=34,
-                corner_radius=8,
+                corner_radius=9,
                 fg_color="transparent",
-                text_color=("#202020", "#eeeeee"),
-                hover_color=("#dddddd", "#333333"),
+                text_color="#DCE7F4",
+                hover_color="#1D3B60",
                 command=lambda p=page: self.show_page(p)
             )
-            b.pack(fill="x", padx=12, pady=1)
+            b.pack(fill="x", padx=4, pady=2)
             self.nav_buttons[page] = b
 
         ctk.CTkButton(
@@ -155,21 +181,24 @@ class BengkelApp(ctk.CTk):
             fg_color="#9b3030",
             hover_color="#762424",
             command=self._logout
-        ).pack(side="bottom", fill="x", padx=12, pady=18)
+        ).pack(side="bottom", fill="x", padx=14, pady=(0, 14))
 
         self.show_page("Dashboard")
 
     def _logout(self):
+        """Mengakhiri sesi pengguna dan kembali ke layar login."""
         self.user = None
         self._login_view()
 
     def show_page(self, page):
+        """Memilih halaman berdasarkan menu dan menandai menu yang aktif."""
         for child in self.content.winfo_children():
             child.destroy()
 
         for name, button in self.nav_buttons.items():
             button.configure(
-                fg_color=("#dce9f7", "#263d55") if name == page else "transparent"
+                fg_color="#2563EB" if name == page else "transparent",
+                text_color="#FFFFFF" if name == page else "#DCE7F4"
             )
 
         if page == "Dashboard":
@@ -194,19 +223,22 @@ class BengkelApp(ctk.CTk):
             self._users_page()
 
     def _page_header(self, title, subtitle=""):
+        """Menampilkan judul dan keterangan singkat untuk halaman aktif."""
         ctk.CTkLabel(
             self.content,
             text=title,
-            font=ctk.CTkFont(size=26, weight="bold")
-        ).pack(anchor="w", pady=(0, 3))
+            font=ctk.CTkFont(size=28, weight="bold"),
+            text_color="#172B45"
+        ).pack(anchor="w", pady=(0, 4))
 
         if subtitle:
-            ctk.CTkLabel(self.content, text=subtitle, text_color="gray").pack(pady=(0, 14), anchor="w")
+            ctk.CTkLabel(self.content, text=subtitle, text_color="#718096").pack(pady=(0, 17), anchor="w")
         else:
             ctk.CTkFrame(self.content, height=12, fg_color="transparent").pack()
 
     def _tree(self, parent, columns, rows, headings=None, height=18):
-        frame = ctk.CTkFrame(parent)
+        """Membuat tabel data beserta judul kolom dan scrollbar."""
+        frame = ctk.CTkFrame(parent, fg_color="#FFFFFF", corner_radius=12, border_width=1, border_color="#E2E8F0")
         frame.pack(fill="both", expand=True, pady=8)
 
         tree = ttk.Treeview(frame, columns=columns, show="headings", height=height)
@@ -214,6 +246,8 @@ class BengkelApp(ctk.CTk):
         xbar = ttk.Scrollbar(frame, orient="horizontal", command=tree.xview)
 
         tree.configure(yscrollcommand=ybar.set, xscrollcommand=xbar.set)
+        tree.tag_configure("odd", background=TABLE_ALT)
+        tree.tag_configure("even", background=TABLE_BG)
 
         for col in columns:
             tree.heading(col, text=(headings or {}).get(col, col.replace("_", " ").title()))
@@ -226,18 +260,14 @@ class BengkelApp(ctk.CTk):
         frame.grid_rowconfigure(0, weight=1)
         frame.grid_columnconfigure(0, weight=1)
 
-        tree.tag_configure("genap", background="#222A33")
-        tree.tag_configure("ganjil", background="#28323D")
-
         for index, row in enumerate(rows):
-            values = [row.get(c, "") if isinstance(row, dict) else row[i]
-                      for i, c in enumerate(columns)]
-            warna = "genap" if index % 2 == 0 else "ganjil"
-            tree.insert("", "end", values=values, tags=(warna,))
+            values = [row.get(c, "") if isinstance(row, dict) else row[i] for i, c in enumerate(columns)]
+            tree.insert("", "end", values=values, tags=("even" if index % 2 == 0 else "odd",))
 
         return tree
 
     def _selected_id(self, tree):
+        """Mengambil ID dari baris tabel yang dipilih."""
         selected = tree.selection()
         if not selected:
             messagebox.showwarning("Pilih data", "Pilih salah satu baris terlebih dahulu.", parent=self)
@@ -245,6 +275,7 @@ class BengkelApp(ctk.CTk):
         return int(tree.item(selected[0], "values")[0])
 
     def _run(self, callback, success=None, refresh=None):
+        """Menjalankan aksi dan menampilkan pesan berhasil atau gagal."""
         try:
             result = callback()
             if success:
@@ -262,6 +293,7 @@ class BengkelApp(ctk.CTk):
 
     # ---------- Dashboard ----------
     def _dashboard(self):
+        """Menampilkan kartu ringkasan dan informasi stok minimum."""
         self._page_header("Dashboard", "Ringkasan kondisi operasional bengkel")
 
         try:
@@ -288,14 +320,18 @@ class BengkelApp(ctk.CTk):
         ]
 
         for i, (label, value) in enumerate(labels):
-            card = ctk.CTkFrame(cards, corner_radius=12)
+            card = ctk.CTkFrame(cards, corner_radius=14, fg_color="#FFFFFF", border_width=1, border_color="#E5EAF0")
             card.grid(row=i // 3, column=i % 3, sticky="nsew", padx=6, pady=6)
-            ctk.CTkLabel(card, text=label, text_color="gray").pack(anchor="w", padx=16, pady=(14, 3))
+            marker = ctk.CTkFrame(card, width=4, height=44, corner_radius=4, fg_color=ACCENT)
+            marker.pack(side="left", padx=(13, 10), pady=13)
+            details = ctk.CTkFrame(card, fg_color="transparent")
+            details.pack(side="left", fill="both", expand=True, pady=12)
+            ctk.CTkLabel(details, text=label, text_color="#718096", font=ctk.CTkFont(size=12)).pack(anchor="w", pady=(0, 3))
             ctk.CTkLabel(
-                card,
+                details,
                 text=str(value),
-                font=ctk.CTkFont(size=24, weight="bold")
-            ).pack(anchor="w", padx=16, pady=(0, 14))
+                font=ctk.CTkFont(size=24, weight="bold"), text_color="#172B45"
+            ).pack(anchor="w")
 
         ctk.CTkLabel(
             self.content,
@@ -319,6 +355,7 @@ class BengkelApp(ctk.CTk):
 
     # ---------- Data master ----------
     def _lookup_options(self, table):
+        """Mengubah data referensi database menjadi pilihan pada formulir."""
         rows = self.master_data.lookup(table)
 
         if table == "kendaraan":
@@ -336,6 +373,7 @@ class BengkelApp(ctk.CTk):
         return [(f"{r['id']} | {r['nama']}", r["id"]) for r in rows]
 
     def _field_specs(self, page):
+        """Menentukan kolom dan jenis input untuk setiap formulir data master."""
         today = date.today().isoformat()
 
         if page == "Pelanggan":
@@ -410,6 +448,7 @@ class BengkelApp(ctk.CTk):
         ]
 
     def _master_page(self, page):
+        """Menampilkan tabel dan tombol pengelolaan data master."""
         table, fields = self._field_specs(page)
         self._page_header(page, "Kelola data master bengkel")
 
@@ -457,6 +496,7 @@ class BengkelApp(ctk.CTk):
         ).pack(side="right")
 
     def _master_add(self, table, fields, page):
+        """Membuka formulir dan menyimpan data master baru."""
         dialog = FormDialog(self, f"Tambah {page}", fields)
         self.wait_window(dialog)
 
@@ -468,6 +508,7 @@ class BengkelApp(ctk.CTk):
             )
 
     def _master_edit(self, tree, table, fields, page):
+        """Mengisi formulir dari baris terpilih lalu menyimpan perubahannya."""
         rid = self._selected_id(tree)
         if rid is None:
             return
@@ -484,6 +525,7 @@ class BengkelApp(ctk.CTk):
             )
 
     def _master_delete(self, tree, table, page):
+        """Menghapus data master yang dipilih setelah konfirmasi."""
         rid = self._selected_id(tree)
         if rid is None:
             return
@@ -501,6 +543,7 @@ class BengkelApp(ctk.CTk):
 
     # ---------- Transaksi servis ----------
     def _transactions_page(self):
+        """Menampilkan daftar transaksi servis dan aksi terkait."""
         self._page_header("Transaksi Servis", "Penerimaan kendaraan dan pencatatan layanan")
 
         rows = self.transactions.daftar_transaksi()
@@ -542,6 +585,7 @@ class BengkelApp(ctk.CTk):
         ).pack(side="right")
 
     def _new_transaction(self):
+        """Mengumpulkan input servis lalu membuat transaksi baru."""
         kendaraan = self._lookup_options("kendaraan")
         mekanik_rows = self.db.fetch_all(
             "SELECT id,nama FROM mekanik WHERE status='Aktif' ORDER BY nama"
@@ -637,6 +681,7 @@ class BengkelApp(ctk.CTk):
         ).pack(fill="x", padx=18, pady=15)
 
     def _create_spk_from(self, tree):
+        """Membuat SPK dari transaksi yang dipilih."""
         rid = self._selected_id(tree)
         if rid is None:
             return
@@ -701,6 +746,7 @@ class BengkelApp(ctk.CTk):
         )
 
     def _confirm_cost(self, tree):
+        """Mengonfirmasi biaya transaksi sebelum pembayaran dilakukan."""
         rid = self._selected_id(tree)
         if rid is None:
             return
@@ -713,6 +759,7 @@ class BengkelApp(ctk.CTk):
 
     # ---------- SPK ----------
     def _spk_page(self):
+        """Menampilkan daftar SPK yang dapat diakses oleh peran pengguna."""
         self._page_header(
             "Surat Perintah Kerja (SPK)",
             "Penugasan mekanik, status pengerjaan, dan pemakaian spare part"
@@ -748,6 +795,7 @@ class BengkelApp(ctk.CTk):
         ).pack(side="right")
 
     def _update_spk(self, tree):
+        """Memperbarui status dan catatan pengerjaan pada SPK."""
         rid = self._selected_id(tree)
         if rid is None:
             return
@@ -797,6 +845,7 @@ class BengkelApp(ctk.CTk):
             )
 
     def _use_part(self, tree):
+        """Mencatat pemakaian spare part untuk SPK yang dipilih."""
         rid = self._selected_id(tree)
         if rid is None:
             return
@@ -839,6 +888,7 @@ class BengkelApp(ctk.CTk):
 
     # ---------- Persediaan ----------
     def _stock_in_page(self):
+        """Menampilkan riwayat stok masuk."""
         self._page_header("Stok Masuk", "Penambahan stok selalu dicatat sebagai mutasi")
         rows = self.inventory.riwayat()
 
@@ -865,6 +915,7 @@ class BengkelApp(ctk.CTk):
         ).pack(side="right")
 
     def _new_stock_in(self):
+        """Mencatat barang dan jumlah stok yang diterima."""
         goods = self.db.fetch_all("SELECT id,kode,nama FROM barang ORDER BY nama")
         suppliers = self.db.fetch_all("SELECT id,nama FROM supplier ORDER BY nama")
 
@@ -902,6 +953,7 @@ class BengkelApp(ctk.CTk):
             )
 
     def _stock_out_page(self):
+        """Menampilkan riwayat stok keluar."""
         self._page_header(
             "Stok Keluar Manual",
             "Mutasi keluar manual untuk barang di luar pekerjaan servis"
@@ -932,6 +984,7 @@ class BengkelApp(ctk.CTk):
         ).pack(side="right")
 
     def _new_stock_out(self):
+        """Mencatat pengeluaran stok manual."""
         goods = self.db.fetch_all(
             "SELECT id,kode,nama,stok,satuan FROM barang ORDER BY nama"
         )
@@ -967,6 +1020,7 @@ class BengkelApp(ctk.CTk):
 
     # ---------- Pembayaran ----------
     def _payments_page(self):
+        """Menampilkan daftar pembayaran dan pilihan cetak nota."""
         self._page_header(
             "Pembayaran",
             "Pembayaran tersedia setelah SPK selesai dan biaya dikonfirmasi"
@@ -1004,6 +1058,7 @@ class BengkelApp(ctk.CTk):
         ).pack(side="right")
 
     def _print_receipt(self, tree):
+        """Membuat dan menyimpan nota pembayaran dalam PDF."""
         payment_id = self._selected_id(tree)
         if payment_id is None:
             return
@@ -1032,6 +1087,7 @@ class BengkelApp(ctk.CTk):
             messagebox.showerror("Gagal membuat nota", str(exc), parent=self)
 
     def _new_payment(self):
+        """Memproses pembayaran untuk transaksi yang memenuhi syarat."""
         """Menampilkan rincian tagihan sebelum pengguna memproses pembayaran."""
 
         rows = self.db.fetch_all(
@@ -1162,6 +1218,7 @@ class BengkelApp(ctk.CTk):
     # ---------- Riwayat servis ----------
     @staticmethod
     def _format_rupiah(value):
+        """Memformat angka menjadi tampilan mata uang Rupiah."""
         try:
             return f"Rp {Decimal(str(value or 0)):,.0f}"
         except Exception:
@@ -1169,6 +1226,7 @@ class BengkelApp(ctk.CTk):
 
     @staticmethod
     def _parse_report_period(tanggal_mulai, tanggal_akhir):
+        """Memvalidasi tanggal awal dan akhir untuk filter laporan."""
         mulai = tanggal_mulai.strip() or None
         akhir = tanggal_akhir.strip() or None
         try:
@@ -1183,6 +1241,7 @@ class BengkelApp(ctk.CTk):
         return mulai, akhir
 
     def _service_history_page(self):
+        """Menampilkan riwayat servis dengan filter periode."""
         self._page_header(
             "Riwayat Servis",
             "Cari transaksi servis berdasarkan periode dan lihat rincian jasa maupun spare part"
@@ -1247,6 +1306,7 @@ class BengkelApp(ctk.CTk):
         ).pack(side="right")
 
     def _show_service_history_detail(self, tree):
+        """Menampilkan rincian transaksi dan servis terpilih."""
         transaksi_id = self._selected_id(tree)
         if transaksi_id is None:
             return
@@ -1324,6 +1384,7 @@ class BengkelApp(ctk.CTk):
 
     # ---------- Pengguna ----------
     def _users_page(self):
+        """Menampilkan daftar akun pengguna dan kontrol akun."""
         self._page_header(
             "Pengguna",
             "Kelola akun Admin, Petugas, dan Mekanik"
@@ -1366,6 +1427,7 @@ class BengkelApp(ctk.CTk):
         ).pack(side="right")
 
     def _new_user(self):
+        """Membuat akun Admin, Petugas, atau Mekanik."""
         dialog = FormDialog(
             self,
             "Tambah Pengguna",
@@ -1393,6 +1455,7 @@ class BengkelApp(ctk.CTk):
             )
 
     def _toggle_user(self, tree):
+        """Mengaktifkan atau menonaktifkan akun yang dipilih."""
         rid = self._selected_id(tree)
         if rid is None:
             return
@@ -1414,6 +1477,7 @@ class BengkelApp(ctk.CTk):
         )
 
     def _reset_password(self, tree):
+        """Mengganti password untuk akun yang dipilih."""
         rid = self._selected_id(tree)
         if rid is None:
             return
@@ -1437,6 +1501,7 @@ class BengkelApp(ctk.CTk):
 
     # ---------- Laporan dan ekspor ----------
     def _reports_page(self):
+        """Menampilkan ringkasan laporan dan opsi ekspor."""
         self._page_header(
             "Laporan",
             "Ringkasan omzet dan ekspor laporan transaksi berdasarkan periode"
@@ -1503,6 +1568,7 @@ class BengkelApp(ctk.CTk):
         ).pack(side="left", padx=7)
 
     def _save_export(self, data, title, kind):
+        """Memilih lokasi dan menyimpan file hasil ekspor."""
         extension = "xlsx" if kind == "excel" else "pdf"
         export_dir = Path(__file__).resolve().parents[1] / "exports"
         export_dir.mkdir(parents=True, exist_ok=True)
@@ -1525,9 +1591,11 @@ class BengkelApp(ctk.CTk):
             messagebox.showerror("Ekspor gagal", str(exc), parent=self)
 
     def _export(self, data, title, kind):
+        """Memilih format dan menjalankan proses ekspor."""
         self._save_export(data, title, kind)
 
     def _export_transactions(self, kind="excel", tanggal_mulai=None, tanggal_akhir=None):
+        """Mengambil laporan transaksi dan mengekspornya ke Excel atau PDF."""
         try:
             mulai, akhir = self._parse_report_period(tanggal_mulai or "", tanggal_akhir or "")
             data = self.reports.laporan_transaksi(mulai, akhir)
